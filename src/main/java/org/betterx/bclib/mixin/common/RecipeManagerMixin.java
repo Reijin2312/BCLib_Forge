@@ -1,6 +1,7 @@
 package org.betterx.bclib.mixin.common;
 
 import org.betterx.bclib.recipes.BCLRecipeManager;
+import org.betterx.bclib.recipes.WoodenRecipeCompat;
 
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.ResourceManager;
@@ -36,6 +37,16 @@ public abstract class RecipeManagerMixin {
             CallbackInfo info
     ) {
         BCLRecipeManager.removeDisabledRecipes(resourceManager, map);
+    }
+
+    @Inject(method = "apply(Ljava/util/Map;Lnet/minecraft/server/packs/resources/ResourceManager;Lnet/minecraft/util/profiling/ProfilerFiller;)V", at = @At("RETURN"))
+    private void bcl_preferInstalledWoodenVariants(
+            Map<ResourceLocation, JsonElement> map,
+            ResourceManager resourceManager,
+            ProfilerFiller profiler,
+            CallbackInfo info
+    ) {
+        WoodenRecipeCompat.preferInstalledVariants((RecipeManager) (Object) this);
     }
 
     @Inject(method = "getRecipeFor(Lnet/minecraft/world/item/crafting/RecipeType;Lnet/minecraft/world/Container;Lnet/minecraft/world/level/Level;)Ljava/util/Optional;", at = @At("HEAD"), cancellable = true)

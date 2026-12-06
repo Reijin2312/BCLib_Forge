@@ -28,6 +28,26 @@ public class MainConfig extends NamedPathConfig {
     );
 
 
+    public static final ConfigToken<Boolean> WOODEN_FURNITURE =
+            ConfigToken.Boolean(true, "wooden_furniture", "wooden_content");
+    public static final ConfigToken<Boolean> WOODEN_UTILITY_BLOCKS =
+            ConfigToken.Boolean(true, "wooden_utility_blocks", "wooden_content");
+
+    public static final ConfigToken<Boolean> VANILLA_WOODEN_UTILITY_BLOCKS =
+            ConfigToken.Boolean(true, "vanilla_wooden_utility_blocks", "wooden_content");
+
+    public boolean woodenFurniture() {
+        return get(WOODEN_FURNITURE);
+    }
+
+    public boolean woodenUtilityBlocks() {
+        return get(WOODEN_UTILITY_BLOCKS);
+    }
+
+    public boolean vanillaWoodenUtilityBlocks() {
+        return get(VANILLA_WOODEN_UTILITY_BLOCKS);
+    }
+
     public MainConfig() {
         super(BCLib.MOD_ID, "main", true, true);
     }
