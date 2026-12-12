@@ -28,7 +28,7 @@ public class BiomePicker {
     private final List<ActualBiome> biomes = Lists.newArrayList();
     private final List<String> allowedBiomes;
     public final ActualBiome fallbackBiome;
-    private WeighTree<ActualBiome> tree;
+    private volatile WeighTree<ActualBiome> tree;
 
     BiomePicker() {
         this(WorldBootstrap.getLastRegistryAccess() == null
@@ -69,22 +69,33 @@ public class BiomePicker {
         return new ActualBiome(bclBiome);
     }
 
-    public void addBiome(BCLBiome biome) {
+    public synchronized void addBiome(BCLBiome biome) {
         if (biome == null || !biome.isPickable()) {
             return;
         }
         biomes.add(create(biome));
+        tree = null;
     }
 
     public ActualBiome getBiome(WorldgenRandom random) {
-        return biomes.isEmpty() ? fallbackBiome : tree.get(random);
+        WeighTree<ActualBiome> current = tree;
+        if (current == null) {
+            synchronized (this) {
+                if (tree == null) {
+                    if (biomes.isEmpty()) return fallbackBiome;
+                    rebuild();
+                }
+                current = tree;
+            }
+        }
+        return current.get(random);
     }
 
-    public boolean isEmpty() {
+    public synchronized boolean isEmpty() {
         return biomes.isEmpty();
     }
 
-    public void rebuild() {
+    public synchronized void rebuild() {
         WeightedList<ActualBiome> list = new WeightedList<>();
 
         biomes.forEach(biome -> {

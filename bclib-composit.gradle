@@ -3,7 +3,7 @@ plugins {
 	id 'idea'
 	id 'eclipse'
 	id 'net.minecraftforge.gradle' version "${forgegradle_version}"
-	id 'org.spongepowered.mixin' version "0.7.+"
+	id 'org.spongepowered.mixin' version "0.7.38"
 	id 'maven-publish'
 }
 def componentGradleProperties = new Properties()
