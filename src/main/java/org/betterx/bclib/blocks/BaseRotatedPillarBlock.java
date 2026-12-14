@@ -12,12 +12,14 @@ import org.betterx.bclib.interfaces.BlockModelProvider;
 import net.minecraft.client.renderer.block.model.BlockModel;
 import net.minecraft.client.resources.model.UnbakedModel;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.RotatedPillarBlock;
 import net.minecraft.world.level.block.state.BlockState;
 
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
+import net.minecraftforge.registries.ForgeRegistries;
 
 import java.util.Map;
 import java.util.Optional;
@@ -32,6 +34,12 @@ public abstract class BaseRotatedPillarBlock extends RotatedPillarBlock implemen
         this(Properties.copy(block));
     }
 
+
+    @Override
+    public Item asItem() {
+        // Forge can query the block before its BlockItem has been registered.
+        return ForgeRegistries.ITEMS.getDelegateOrThrow(Item.byBlock(this)).value();
+    }
 
     @Override
     @OnlyIn(Dist.CLIENT)
