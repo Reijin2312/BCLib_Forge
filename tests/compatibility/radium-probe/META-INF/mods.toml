@@ -1,0 +1,15 @@
+modLoader="javafml"
+loaderVersion="[47,)"
+license="MIT"
+
+[[mods]]
+modId="blockmodelprobe"
+version="1.0.0"
+displayName="BCLib Block Model Probe"
+
+[[dependencies.blockmodelprobe]]
+modId="bclib"
+mandatory=true
+versionRange="[20,)"
+ordering="AFTER"
+side="SERVER"

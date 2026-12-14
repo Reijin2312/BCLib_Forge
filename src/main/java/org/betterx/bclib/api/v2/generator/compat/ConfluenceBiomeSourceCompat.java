@@ -11,6 +11,7 @@ import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.BiomeSource;
 import net.minecraft.world.level.biome.MultiNoiseBiomeSource;
 import net.minecraft.world.level.biome.Climate;
+import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.dimension.LevelStem;
 
 import java.lang.reflect.Field;
@@ -40,6 +41,8 @@ public final class ConfluenceBiomeSourceCompat {
             "org.confluence.mod.common.worldgen.biome.injector.BiomeRegionType";
     private static final String SOURCE_INJECTOR_CLASS =
             "org.confluence.mod.common.worldgen.biome.injector.BiomeSourceInjector";
+    private static final String BIOME_SOURCE_INTERFACE = "org.confluence.mod.mixed.IInjectBiomeSource";
+    private static final String GENERATOR_INTERFACE = "org.confluence.mod.mixed.IInjectChunkGenerator";
     private static final String END_HOLDER_CLASS = "org.confluence.mod.common.worldgen.TheEndBiomeHolder";
     private static volatile boolean endAccessResolved;
     private static Object endHandler;
@@ -71,15 +74,11 @@ public final class ConfluenceBiomeSourceCompat {
             final Object netherType = regionTypeClass.getField("NETHER").get(null);
             final Registry<Biome> biomeRegistry = context.registryAccess().registryOrThrow(Registries.BIOME);
 
-            final Method createHandler = injectorClass.getDeclaredMethod(
-                    "createRegionHandler",
-                    regionTypeClass,
-                    long.class,
-                    Registry.class,
-                    MultiNoiseBiomeSource.class,
-                    net.minecraft.world.level.chunk.ChunkGenerator.class,
-                    boolean.class
-            );
+            final Method createHandler = findRegionHandler(injectorClass, regionTypeClass);
+            final Class<?> sourceType = createHandler.getParameterTypes()[3];
+            final Method setSourceHandler = sourceType == MultiNoiseBiomeSource.class
+                    ? null
+                    : sourceType.getMethod("confluence$setHandler", createHandler.getReturnType());
             createHandler.setAccessible(true);
             final Object handler = createHandler.invoke(
                     null,
@@ -101,6 +100,9 @@ public final class ConfluenceBiomeSourceCompat {
 
             final Method setHandlers = sourceInjectorClass.getDeclaredMethod("setHandlers", Map.class);
             setHandlers.setAccessible(true);
+            if (setSourceHandler != null) {
+                setSourceHandler.invoke(multiNoise, handler);
+            }
             setHandlers.invoke(null, mergedHandlers);
 
             context.log(
@@ -111,8 +113,24 @@ public final class ConfluenceBiomeSourceCompat {
             );
         } catch (ClassNotFoundException ignored) {
             // Confluence is not installed.
-        } catch (ReflectiveOperationException | LinkageError | ClassCastException e) {
+        } catch (ReflectiveOperationException | LinkageError | ClassCastException | IllegalArgumentException e) {
             BCLib.LOGGER.warning("Unable to install Confluence biome compatibility for {}", context.ownerName(), e);
+        }
+    }
+
+    private static Method findRegionHandler(Class<?> injector, Class<?> regionType) throws NoSuchMethodException {
+        ClassLoader loader = injector.getClassLoader();
+        try {
+            Class<?> source = Class.forName(BIOME_SOURCE_INTERFACE, false, loader);
+            Class<?> generator = Class.forName(GENERATOR_INTERFACE, false, loader);
+            return injector.getDeclaredMethod(
+                    "createRegionHandler", regionType, long.class, Registry.class, source, generator, boolean.class
+            );
+        } catch (ClassNotFoundException | NoSuchMethodException legacySignature) {
+            return injector.getDeclaredMethod(
+                    "createRegionHandler", regionType, long.class, Registry.class,
+                    MultiNoiseBiomeSource.class, ChunkGenerator.class, boolean.class
+            );
         }
     }
 
