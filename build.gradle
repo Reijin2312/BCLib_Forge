@@ -187,3 +187,13 @@ task nextVersion() {
         fabricFile.text = newContents
     }
 }
+
+tasks.register('testBiomeRegions', JavaExec) {
+    dependsOn tasks.named('testClasses')
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'org.betterx.bclib.api.v2.generator.BiomeRegionSamplerTest'
+}
+
+tasks.named('check') {
+    dependsOn tasks.named('testBiomeRegions')
+}

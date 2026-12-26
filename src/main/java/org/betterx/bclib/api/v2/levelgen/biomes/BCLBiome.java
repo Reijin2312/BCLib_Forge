@@ -316,6 +316,15 @@ public class BCLBiome implements BiomeData {
         return this;
     }
 
+    public float getGenerationWeight() {
+        return settings.getGenChance();
+    }
+
+    /** Horizontal scale used by the BetterX biome maps. */
+    public float horizontalSizeMultiplier() {
+        return 1.0f;
+    }
+
     private WeightedList<BCLBiome> getSubBiomes() {
         RegistryAccess acc = WorldBootstrap.getLastRegistryAccess();
         WeightedList<BCLBiome> subbiomes = new WeightedList<>();

@@ -21,6 +21,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import org.jetbrains.annotations.Nullable;
 
 public class BiomePicker {
     private final Map<BCLBiome, ActualBiome> all = new HashMap<>();
@@ -34,6 +35,37 @@ public class BiomePicker {
         this(WorldBootstrap.getLastRegistryAccess() == null
                 ? null
                 : WorldBootstrap.getLastRegistryAccess().registry(Registries.BIOME).orElse(null));
+    }
+
+    private volatile BiomeRegionSampler<ActualBiome> regions;
+
+    public boolean hasCustomBiomeSizes() {
+        return regions != null;
+    }
+
+    @Nullable
+    public ActualBiome getSizedBiome(long seed, double x, double z, boolean hexagonal) {
+        BiomeRegionSampler<ActualBiome> sampler = regions;
+        if (sampler == null) return null;
+        ActualBiome parent = sampler.sample(seed, x, z, hexagonal, fallbackBiome);
+        return parent.sampleSubBiome(seed, x, z, hexagonal);
+    }
+
+    private static String biomeId(ActualBiome biome) {
+        return biome.bclBiome.getID().toString();
+    }
+
+    private static BiomeRegionSampler<ActualBiome> regionSampler(WeightedList<ActualBiome> list) {
+        BiomeRegionSampler<ActualBiome> sampler = new BiomeRegionSampler<>();
+        float previousWeight = 0;
+        for (int index = 0; index < list.size(); index++) {
+            float cumulativeWeight = list.getWeight(index);
+            ActualBiome biome = list.get(index);
+            sampler.add(biome, biomeId(biome), cumulativeWeight - previousWeight, biome.sizeMultiplier);
+            previousWeight = cumulativeWeight;
+        }
+        sampler.finish();
+        return sampler;
     }
 
     public BiomePicker(Registry<Biome> biomeRegistry) {
@@ -75,6 +107,7 @@ public class BiomePicker {
         }
         biomes.add(create(biome));
         tree = null;
+        regions = null;
     }
 
     public ActualBiome getBiome(WorldgenRandom random) {
@@ -100,7 +133,7 @@ public class BiomePicker {
 
         biomes.forEach(biome -> {
             if (biome.isValid)
-                list.add(biome, biome.bclBiome.settings.getGenChance());
+                list.add(biome, biome.bclBiome.getGenerationWeight());
         });
         //only a single biome, we need to add the edges as well
         if (list.size() == 1) {
@@ -119,6 +152,16 @@ public class BiomePicker {
         }
 
 
+        regions = null;
+        if (all.values().stream().anyMatch(biome -> biome.sizeMultiplier != 1.0f)) {
+            BiomeRegionSampler<ActualBiome> sampler = regionSampler(list);
+            boolean customSize = sampler.hasCustomSize();
+            for (ActualBiome biome : all.values()) {
+                biome.subRegions = regionSampler(biome.subbiomes);
+                customSize |= biome.subRegions.hasCustomSize();
+            }
+            if (customSize) regions = sampler;
+        }
         tree = new WeighTree<>(list);
     }
 
@@ -132,9 +175,17 @@ public class BiomePicker {
         private final ActualBiome parent;
         public final boolean isValid;
 
+        public final float sizeMultiplier;
+        private BiomeRegionSampler<ActualBiome> subRegions;
+
+        private ActualBiome sampleSubBiome(long seed, double x, double z, boolean hexagonal) {
+            return subRegions == null ? this : subRegions.sample(seed ^ 0x36FAC798AB3DF637L, x * 4, z * 4, hexagonal, this);
+        }
+
         private ActualBiome(BCLBiome bclBiome) {
             all.put(bclBiome, this);
             this.bclBiome = bclBiome;
+            this.sizeMultiplier = bclBiome.horizontalSizeMultiplier();
 
             this.key = ResourceKey.create(
                     Registries.BIOME,
@@ -143,8 +194,11 @@ public class BiomePicker {
             this.biome = (key != null && biomeRegistry != null) ? biomeRegistry.getOrThrow(key) : null;
             this.isValid = key != null && biome != null && biome.isBound() && biomeRegistry.get(key).isPresent();
             bclBiome.forEachSubBiome((b, w) -> {
-                if (isAllowed(b))
-                    subbiomes.add(create(b), w);
+                if (isAllowed(b)) {
+                    float baseWeight = b.settings.getGenChance();
+                    float multiplier = b == bclBiome || baseWeight <= 0 ? 1.0f : b.getGenerationWeight() / baseWeight;
+                    subbiomes.add(create(b), w * multiplier);
+                }
             });
 
             if (bclBiome.hasEdge() && isAllowed(bclBiome.getEdge())) {
