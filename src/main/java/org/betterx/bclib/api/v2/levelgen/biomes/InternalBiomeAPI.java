@@ -17,8 +17,6 @@ import net.minecraft.world.level.biome.BiomeSource;
 import net.minecraft.world.level.dimension.LevelStem;
 import net.minecraft.world.level.levelgen.placement.PlacedFeature;
 
-import net.fabricmc.fabric.api.event.registry.DynamicRegistrySetupCallback;
-import net.fabricmc.fabric.api.event.registry.RegistryEntryAddedCallback;
 
 import com.google.common.collect.Maps;
 import com.google.common.collect.Sets;
@@ -26,7 +24,6 @@ import org.apache.commons.lang3.mutable.MutableInt;
 
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.BiConsumer;
@@ -279,35 +276,11 @@ public class InternalBiomeAPI {
 
     }
 
-    static {
-        DynamicRegistrySetupCallback.EVENT.register(registryManager -> {
-            Optional<? extends Registry<Biome>> oBiomeRegistry = registryManager.asDynamicRegistryManager()
-                                                                                .registry(Registries.BIOME);
-            if (oBiomeRegistry.isPresent()) {
-                RegistryEntryAddedCallback
-                        .event(oBiomeRegistry.get())
-                        .register((rawId, id, biome) -> {
-                            BCLBiome b = BiomeAPI.getBiome(id);
-                            if (!"minecraft".equals(id.getNamespace()) && BCLBiomeRegistry.isEmptyBiome(b)) {
-                                //BCLib.LOGGER.info(" #### " + rawId + ", " + biome + ", " + id);
-                                //BIOMES_TO_SORT.add(id);
-//                            BIOME_ADDITIONS.computeIfAbsent(oBiomeRegistry.get(), reg -> new AtomicInteger(0))
-//                                           .incrementAndGet();
-                            }
-                        });
-            } else {
-                BCLib.LOGGER.warning("No valid Biome Registry available!");
-            }
-        });
-
-    }
-
     /**
      * The BCLBiomeSource keeps track of Modifications that happen after the BiomeSource was initialized.
      * This appears to happen especially for new Worlds where the Biome Source is deserialized
      * when the WolrdPreset registry is built for the CreateScreen. However Farbic Biomes are not yet
      * added to the biomeRegistry at this stage.
-     * The counter is incremented in the DynamicRegistrySetupCallback.EVENT for the Biome Registry
      *
      * @param registry The registry you want to check
      * @return The current number of additions since the world creation was started

@@ -22,10 +22,8 @@ import net.fabricmc.fabric.api.biome.v1.TheEndBiomes;
 import net.fabricmc.fabric.api.event.registry.DynamicRegistrySetupCallback;
 import net.fabricmc.fabric.api.event.registry.FabricRegistryBuilder;
 import net.fabricmc.fabric.api.event.registry.RegistryAttribute;
-import net.fabricmc.fabric.api.event.registry.RegistryEntryAddedCallback;
 
 import java.util.HashSet;
-import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Stream;
 import org.jetbrains.annotations.ApiStatus;
@@ -241,7 +239,7 @@ public class BCLBiomeRegistry {
 //        }
     }
 
-    private static void onBiomeLoad(Registry<BCLBiome> registry, int rawID, ResourceLocation id, BCLBiome biome) {
+    private static void onBiomeLoad(int rawID, ResourceLocation id, BCLBiome biome) {
         //this ensures that all BCL Manage Biomes get added to the fabric Biome-API on load
         if (!"minecraft".equals(id.getNamespace())) {
             if (biome.getIntendedType().is(BiomeAPI.BiomeType.BCL_NETHER)) {
@@ -266,17 +264,7 @@ public class BCLBiomeRegistry {
     }
 
     static {
-        DynamicRegistrySetupCallback.EVENT.register(registryManager -> {
-            Optional<? extends Registry<BCLBiome>> oBCLBiomeRegistry = registryManager.asDynamicRegistryManager()
-                                                                                      .registry(BCLBiomeRegistry.BCL_BIOMES_REGISTRY);
-            if (oBCLBiomeRegistry.isPresent()) {
-                final Registry<BCLBiome> registry = oBCLBiomeRegistry.orElseThrow();
-                RegistryEntryAddedCallback
-                        .event(oBCLBiomeRegistry.get())
-                        .register((rawId, loc, biome) -> BCLBiomeRegistry.onBiomeLoad(registry, rawId, loc, biome));
-            } else {
-                BCLib.LOGGER.warning("No valid BCLBiome Registry available!");
-            }
-        });
+        DynamicRegistrySetupCallback.EVENT.register(view ->
+                view.registerEntryAdded(BCL_BIOMES_REGISTRY, BCLBiomeRegistry::onBiomeLoad));
     }
 }

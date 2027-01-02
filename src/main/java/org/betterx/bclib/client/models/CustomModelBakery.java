@@ -53,7 +53,7 @@ public class CustomModelBakery {
                                                "blockstates/" + blockID.getPath() + ".json"
                                        );
                                        if (resourceManager.getResource(blockStateStorage).isEmpty()
-                                               || hasMissingReferencedModels(resourceManager, blockStateStorage, blockID)) {
+                                               || hasMissingReferencedModels(resourceManager, blockStateStorage)) {
                                            addBlockModel(blockID, block);
                                        }
                                        ResourceLocation storageID = new ResourceLocation(
@@ -139,8 +139,7 @@ public class CustomModelBakery {
 
     private boolean hasMissingReferencedModels(
             ResourceManager resourceManager,
-            ResourceLocation blockStateStorage,
-            ResourceLocation blockID
+            ResourceLocation blockStateStorage
     ) {
         try {
             return resourceManager.getResource(blockStateStorage).map(resource -> {
@@ -154,7 +153,7 @@ public class CustomModelBakery {
                         if (modelId.startsWith("builtin/")) {
                             continue;
                         }
-                        ResourceLocation modelLocation = parseModelLocation(modelId, blockID.getNamespace());
+                        ResourceLocation modelLocation = parseModelLocation(modelId);
                         if (modelLocation == null) {
                             continue;
                         }
@@ -196,10 +195,8 @@ public class CustomModelBakery {
         }
     }
 
-    private ResourceLocation parseModelLocation(String modelId, String defaultNamespace) {
-        ResourceLocation model = modelId.contains(":")
-                ? ResourceLocation.tryParse(modelId)
-                : ResourceLocation.tryBuild(defaultNamespace, modelId);
+    private ResourceLocation parseModelLocation(String modelId) {
+        ResourceLocation model = ResourceLocation.tryParse(modelId);
         if (model == null) {
             return null;
         }
